@@ -42,12 +42,15 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Preparar QEMU
+        uses: docker/setup-qemu-action@v4
       - name: Preparar Docker Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Construir y publicar
+      - name: Construir y publicar para AMD64 y ARM64
         uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/react-oci-site:${{ github.ref_name }}
@@ -57,30 +60,12 @@ jobs:
     name: Desplegar en OCI
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, oci]
     steps:
       - name: Descargar el código
         uses: actions/checkout@v7
-      - name: Preparar acceso SSH verificado
+      - name: Actualizar el sitio en esta instancia OCI
         env:
-          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
-          OCI_KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$OCI_SSH_KEY" > ~/.ssh/oci_key
-          printf '%s\n' "$OCI_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/oci_key ~/.ssh/known_hosts
-      - name: Copiar configuración de Compose
-        env:
-          OCI_HOST: ${{ secrets.OCI_HOST }}
-          OCI_USER: ${{ secrets.OCI_USER }}
-        run: |
-          ssh -i ~/.ssh/oci_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$OCI_USER@$OCI_HOST" "mkdir -p ~/react-oci-site"
-          scp -i ~/.ssh/oci_key -o BatchMode=yes -o StrictHostKeyChecking=yes compose.yaml "$OCI_USER@$OCI_HOST:react-oci-site/compose.yaml"
-      - name: Actualizar el sitio
-        env:
-          OCI_HOST: ${{ secrets.OCI_HOST }}
-          OCI_USER: ${{ secrets.OCI_USER }}
-          IMAGE_REF: ${{ secrets.DOCKERHUB_USERNAME }}/react-oci-site:main
-        run: |
-          ssh -i ~/.ssh/oci_key -o BatchMode=yes -o StrictHostKeyChecking=yes "$OCI_USER@$OCI_HOST" "bash -s -- '$IMAGE_REF'" < infra/deploy-oci.sh
+          APP_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/react-oci-site:main
+          APP_PORT: "80"
+        run: bash infra/deploy-oci.sh
