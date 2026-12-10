@@ -56,16 +56,15 @@ No compartas claves privadas ni tokens en el código o el chat. GitHub guarda es
 
 ## Ramas y publicación
 
-Conecta el proyecto a un repositorio GitHub y sube dev y main. El primer push a main que supere la prueba publicará y desplegará el sitio en http://TU_IP_PUBLICA_OCI.
+Crea un repositorio vacío en GitHub y conecta su URL si aún no hay remoto. Las dos ramas ya existen localmente. Después sube ambas; el push a main iniciará el despliegue si ya están configurados los secretos y la instancia.
 
 ~~~bash
-git switch -c dev
-git push -u origin dev
-git switch main
+git remote add origin https://github.com/TU_USUARIO/react-oci-site.git
 git push -u origin main
+git push -u origin dev
 ~~~
 
-Crea el repositorio en GitHub y configura su URL como remoto si todavía no existe.
+El sitio quedará en http://TU_IP_PUBLICA_OCI.
 
 ## Archivos principales
 
